@@ -19,7 +19,7 @@ BASE_URL = "https://api.themoviedb.org/3"
 OUTPUT_DIR = Path("catalog")
 POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500"
 POSTER_DIR = OUTPUT_DIR / "posters"
-PAGES_PER_CATEGORY = 3
+PAGES_PER_CATEGORY = 20
 
 CATEGORIES = {
     "trending": "trending/all/week",
