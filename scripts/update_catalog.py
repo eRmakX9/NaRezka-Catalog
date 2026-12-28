@@ -31,6 +31,7 @@ def fetch_json(path: str, page: int) -> dict:
     endpoint, _, embedded_query = path.partition("?")
     params = dict(parse_qsl(embedded_query)) if embedded_query else {}
     params["page"] = str(page)
+    params["language"] = "ru-RU"
     url = f"{BASE_URL}/{endpoint}?{urlencode(params)}"
     request = Request(url, headers={
         "Authorization": f"Bearer {TOKEN}",
