@@ -11,15 +11,14 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, parse_qsl
 from urllib.request import Request, urlopen
 
-POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500"
-POSTER_DIR = OUTPUT_DIR / "posters"
-
 TOKEN = os.environ.get("TMDB_READ_ACCESS_TOKEN", "").strip()
 if not TOKEN:
     sys.exit("Missing TMDB_READ_ACCESS_TOKEN secret.")
 
 BASE_URL = "https://api.themoviedb.org/3"
 OUTPUT_DIR = Path("catalog")
+POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500"
+POSTER_DIR = OUTPUT_DIR / "posters"
 PAGES_PER_CATEGORY = 3
 
 CATEGORIES = {
