@@ -11,6 +11,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, parse_qsl
 from urllib.request import Request, urlopen
 
+POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500"
+POSTER_DIR = OUTPUT_DIR / "posters"
+
 TOKEN = os.environ.get("TMDB_READ_ACCESS_TOKEN", "").strip()
 if not TOKEN:
     sys.exit("Missing TMDB_READ_ACCESS_TOKEN secret.")
@@ -55,6 +58,58 @@ def fetch_json(path: str, page: int) -> dict:
     raise RuntimeError(f"Could not fetch {path}, page {page}: {last_error}")
 
 
+
+def download_posters() -> None:
+    """Mirror every poster used by the current JSON pages to GitHub Pages."""
+    POSTER_DIR.mkdir(parents=True, exist_ok=True)
+    poster_paths = set()
+
+    for json_file in OUTPUT_DIR.glob("*/page-*.json"):
+        try:
+            data = json.loads(json_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"WARNING: cannot read {json_file}: {exc}")
+            continue
+        for item in data.get("results", []):
+            poster_path = item.get("poster_path")
+            if isinstance(poster_path, str) and poster_path.startswith("/"):
+                poster_paths.add(poster_path)
+
+    downloaded = 0
+    failed = 0
+    for poster_path in sorted(poster_paths):
+        filename = poster_path.rsplit("/", 1)[-1]
+        destination = POSTER_DIR / filename
+        if destination.exists() and destination.stat().st_size > 0:
+            continue
+
+        request = Request(f"{POSTER_BASE_URL}{poster_path}", headers={
+            "User-Agent": "NaRezka-Catalog-Updater/1.0",
+            "Accept": "image/*",
+        })
+        last_error = None
+        for attempt in range(3):
+            try:
+                with urlopen(request, timeout=35) as response:
+                    content_type = response.headers.get("Content-Type", "")
+                    image_data = response.read()
+                    if response.status != 200 or not content_type.startswith("image/") or not image_data:
+                        raise RuntimeError(f"Unexpected poster response: HTTP {response.status}, {content_type}")
+                    destination.write_bytes(image_data)
+                    downloaded += 1
+                    print(f"Downloaded poster {filename}: {len(image_data)} bytes")
+                    last_error = None
+                    break
+            except (HTTPError, URLError, TimeoutError, RuntimeError, OSError) as exc:
+                last_error = exc
+                if attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+        if last_error is not None:
+            failed += 1
+            print(f"WARNING: could not download poster {poster_path}: {last_error}")
+
+    print(f"Poster mirror complete: {downloaded} downloaded, {len(poster_paths) - downloaded - failed} already present, {failed} failed.")
+
 def main() -> None:
     updated_at = datetime.now(timezone.utc).isoformat()
     for slug, path in CATEGORIES.items():
@@ -74,6 +129,8 @@ def main() -> None:
                 encoding="utf-8",
             )
             print(f"Updated {destination}: {len(data['results'])} items")
+
+    download_posters()
 
     manifest = {
         "updated_at": updated_at,
