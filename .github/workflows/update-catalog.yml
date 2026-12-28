@@ -1,3 +1,4 @@
+# Trigger a fresh workflow run after the previous Pages artifact collision.
 name: Update NaRezka Catalog
 
 on:
